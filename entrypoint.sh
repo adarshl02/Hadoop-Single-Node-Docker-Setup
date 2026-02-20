@@ -24,8 +24,8 @@ fi
 ${HADOOP_HOME}/sbin/start-dfs.sh
 ${HADOOP_HOME}/sbin/start-yarn.sh
 
+
 jps
 EOF
-
 echo "Hadoop started successfully!"
 tail -f /dev/null
