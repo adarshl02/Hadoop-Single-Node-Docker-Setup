@@ -1,0 +1,29 @@
+version: "3"
+
+services:
+  master:
+    build: .
+    container_name: master
+    hostname: master
+    ports:
+      - "9870:9870"
+      - "8088:8088"
+    networks:
+      - hadoop
+
+  worker1:
+    build: .
+    container_name: worker1
+    hostname: worker1
+    networks:
+      - hadoop
+
+  worker2:
+    build: .
+    container_name: worker2
+    hostname: worker2
+    networks:
+      - hadoop
+
+networks:
+  hadoop:
