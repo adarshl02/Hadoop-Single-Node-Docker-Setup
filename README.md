@@ -51,18 +51,12 @@ This project provides a containerized Hadoop 3.3.6 environment configured to run
 
 ## Getting Started
 
-⏱️ **Note:** Initial setup typically takes **40-50 minutes** depending on your system performance and internet connection. Subsequent builds are cached and much faster.
+⏱️ **Note:** Initial setup typically takes **30 minutes** depending on your system performance and internet connection. Subsequent builds are cached and much faster.
 
 ### 1. Build and Start the Cluster
 
 ```bash
 docker compose up -d --build
-```
-
-### 2. Verify Running Containers
-
-```bash
-docker compose ps
 ```
 
 **Port Mappings:**
@@ -79,17 +73,31 @@ The role-based entrypoint does the following:
 - On `worker`: starts DataNode + NodeManager
 
 Verify services are running:
-
+- Master
 ```bash
-docker exec -it master bash -lc "su - hdoop -c 'jps'"
+# Enter in the master container
+docker exec -it master bash
+
+# Switch to hdoop user
+su - hdoop
+
+# verify services 
+jps
 ```
 
 Master should show: `NameNode`, `ResourceManager`, `JobHistoryServer`.
 
-Check worker services:
+- Worker1
 
 ```bash
-docker exec -it worker1 bash -lc "su - hdoop -c 'jps'"
+# Enter in the master container
+docker exec -it worker1 bash
+
+# Switch to hdoop user
+su - hdoop
+
+# verify services 
+jps
 ```
 
 Worker should show: `DataNode`, `NodeManager`.

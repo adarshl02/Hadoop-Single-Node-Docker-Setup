@@ -34,6 +34,5 @@ fi
 
 jps
 EOF
-
 echo "Hadoop started successfully!"
 tail -f /dev/null
