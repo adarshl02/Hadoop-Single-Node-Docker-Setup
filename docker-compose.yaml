@@ -1,13 +1,17 @@
-version: "3"
-
 services:
   master:
     build: .
     container_name: master
     hostname: master
+    environment:
+      - NODE_ROLE=master
     ports:
       - "9870:9870"
       - "8088:8088"
+      - "19888:19888"
+    volumes:
+      - namenode_data:/home/hdoop/hadoopdata/hdfs/namenode
+      - master_tmp:/home/hdoop/hadoopdata/tmp
     networks:
       - hadoop
 
@@ -15,15 +19,21 @@ services:
     build: .
     container_name: worker1
     hostname: worker1
-    networks:
-      - hadoop
-
-  worker2:
-    build: .
-    container_name: worker2
-    hostname: worker2
+    environment:
+      - NODE_ROLE=worker
+    depends_on:
+      - master
+    volumes:
+      - worker1_data:/home/hdoop/hadoopdata/hdfs/datanode
+      - worker1_tmp:/home/hdoop/hadoopdata/tmp
     networks:
       - hadoop
 
 networks:
   hadoop:
+
+volumes:
+  namenode_data:
+  master_tmp:
+  worker1_data:
+  worker1_tmp:

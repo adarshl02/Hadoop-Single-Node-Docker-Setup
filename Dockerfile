@@ -69,6 +69,6 @@ COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # Expose ports
-EXPOSE 9870 8088
+EXPOSE 9870 8088 19888
 
 ENTRYPOINT ["/entrypoint.sh"]

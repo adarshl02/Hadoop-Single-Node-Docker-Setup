@@ -1,10 +1,10 @@
-# Hadoop Single Node Setup
+# Hadoop Multi-Node Setup (Docker Compose)
 
-A Docker-based Hadoop single node cluster for development and testing purposes.
+A Docker-based Hadoop multi-node cluster for development and testing purposes.
 
 ## Overview
 
-This project provides a containerized Hadoop 3.3.6 environment configured to run in pseudo-distributed mode on a single machine. It includes:
+This project provides a containerized Hadoop 3.3.6 environment configured to run a multi-node cluster with one master and one worker. It includes:
 
 - **Hadoop 3.3.6** - The latest stable version
 - **OpenJDK 8** - Java runtime required by Hadoop
@@ -27,7 +27,8 @@ This project provides a containerized Hadoop 3.3.6 environment configured to run
 ├── Dockerfile              # Container definition
 ├── core-site.xml          # Core Hadoop configuration
 ├── hdfs-site.xml          # HDFS configuration
-├── entrypoint.sh          # Starts SSH and Hadoop services
+├── docker-compose.yaml    # Multi-container cluster definition
+├── entrypoint.sh          # Starts role-based Hadoop services
 ├── mapred-site.xml        # MapReduce configuration
 ├── yarn-site.xml          # YARN and ResourceManager configuration
 └── README.md              # This file
@@ -36,11 +37,11 @@ This project provides a containerized Hadoop 3.3.6 environment configured to run
 ## Configuration Details
 
 ### Core Configuration (core-site.xml)
-- Default filesystem: `hdfs://localhost:9000`
+- Default filesystem: `hdfs://master:9000`
 - Temporary directory: `/home/hdoop/hadoopdata/tmp`
 
 ### HDFS Configuration (hdfs-site.xml)
-- Replication factor: `1` (suitable for single node)
+- Replication factor: `2` (suitable for 2+ DataNodes)
 - NameNode directory: `/home/hdoop/hadoopdata/hdfs/namenode`
 - DataNode directory: `/home/hdoop/hadoopdata/hdfs/datanode`
 
@@ -52,54 +53,62 @@ This project provides a containerized Hadoop 3.3.6 environment configured to run
 
 ⏱️ **Note:** Initial setup typically takes **40-50 minutes** depending on your system performance and internet connection. Subsequent builds are cached and much faster.
 
-### 1. Build the Docker Image
+### 1. Build and Start the Cluster
 
 ```bash
-docker build -t hadoop-ubuntu .
+docker compose up -d --build
 ```
 
-### 2. Run the Container
-
- With port exports to access web UIs from your host machine:
+### 2. Verify Running Containers
 
 ```bash
-docker run -it -p 9870:9870 -p 8088:8088 --name hadoop-container hadoop-ubuntu
+docker compose ps
 ```
 
 **Port Mappings:**
 - `9870` - HDFS NameNode Web UI
 - `8088` - YARN ResourceManager Web UI
+- `19888` - MapReduce JobHistory Web UI
 
 ### 3. First Run Initialization
 
-The container entrypoint:
+The role-based entrypoint does the following:
 
 - Starts SSH
-- Formats the NameNode on first run if needed
-- Starts HDFS and YARN
+- On `master`: formats NameNode once (if needed), starts NameNode + ResourceManager + JobHistoryServer
+- On `worker`: starts DataNode + NodeManager
 
 Verify services are running:
 
 ```bash
-jps
+docker exec -it master bash -lc "su - hdoop -c 'jps'"
 ```
 
-You should see: `NameNode`, `DataNode`, `ResourceManager`, and `NodeManager`.
+Master should show: `NameNode`, `ResourceManager`, `JobHistoryServer`.
+
+Check worker services:
+
+```bash
+docker exec -it worker1 bash -lc "su - hdoop -c 'jps'"
+```
+
+Worker should show: `DataNode`, `NodeManager`.
 
 ## Usage
 
 ### Web UIs
 
-Once the container is running with port mappings:
+Once the cluster is running:
 
 - **HDFS NameNode UI**: http://localhost:9870
 - **YARN ResourceManager UI**: http://localhost:8088
+- **MapReduce JobHistory UI**: http://localhost:19888
 
 ### HDFS Commands
 
 ```bash
-# # Enter the running Hadoop container from another terminal tab
-docker exec -it hadoop-node bash
+# Enter the master container
+docker exec -it master bash
 
 # Switch to the hdoop user
 su - hdoop
@@ -152,24 +161,17 @@ stop-yarn.sh
 stop-dfs.sh
 ```
 
-### Exit Container
+### Stop Cluster
 
 ```bash
-exit
-```
-
-### Stop and Remove Container
-
-```bash
-docker stop hadoop-container
-docker rm hadoop-container
+docker compose down
 ```
 
 ## Troubleshooting
 
 ### DataNode not starting
 - Check logs: `$HADOOP_HOME/logs/`
-- Ensure NameNode is formatted: `hdfs namenode -format`
+- Ensure master container started first and NameNode formatting completed
 - Verify sufficient disk space
 
 ### Permission denied errors
@@ -177,8 +179,8 @@ docker rm hadoop-container
 - SSH key-pair should be in `/home/hdoop/.ssh/`
 
 ### Cannot connect to web UIs
-- Verify ports are mapped correctly: `docker run -p 9870:9870 -p 8088:8088 ...`
-- Check that services are running: `jps` inside container
+- Verify ports are mapped correctly in `docker-compose.yaml`
+- Check that services are running with `jps` in master/worker containers
 
 ### Out of memory
 - Increase Docker memory allocation
@@ -199,22 +201,13 @@ docker rm hadoop-container
 ## Notes
 
 - This setup is for **development and testing only**, not for production
-- Replication factor is set to 1; modify `hdfs-site.xml` for multi-node clusters
-- Data persists in the container's filesystem; use Docker volumes for persistent storage
-- SSH is configured for local passwordless authentication
+- Replication factor is set to 2 for multi-node behavior
+- Data persistence is configured via named Docker volumes in `docker-compose.yaml`
+- Same Docker image is used for master and worker; role is selected via `NODE_ROLE`
 
-## Docker Volumes (Optional)
+## Docker Volumes
 
-To persist HDFS data between container runs:
-
-```bash
-docker run -it \
-  -v hadoop_data:/home/hdoop/hadoopdata \
-  -p 9870:9870 \
-  -p 8088:8088 \
-  --name hadoop-container \
-  hadoop-ubuntu
-```
+Named volumes are already defined in `docker-compose.yaml` for master and worker HDFS directories.
 
 ## Additional Resources
 
